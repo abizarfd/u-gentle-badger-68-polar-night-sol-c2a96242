@@ -105,6 +105,12 @@ class Bot:
         score = {
             s: w_mom * momentum[s] + w_rev * reversion[s] for s in self.symbols
         }
+        # Hysteresis: an incumbent keeps its seat unless a challenger beats
+        # it clearly. Rotation fees (10 bps + slippage, each way) are the
+        # silent PnL leak in hourly bars; churn on a near-tie never pays.
+        for s in self.positions:
+            if s in score:
+                score[s] += 0.12
         ranked = sorted(self.symbols, key=lambda s: (-score[s], s))
         chosen = ranked[:TOP_N]
         exposure = EXPOSURE if depth > 24 else PROBE_EXPOSURE
